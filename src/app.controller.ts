@@ -75,4 +75,36 @@ export class AppController {
       }, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+
+  @Post('ai-chat/formula-one')
+  @Header('Content-Type', 'application/json')
+  async handleFormulaOne(
+    @Req() req: RawBodyRequest<Request>,
+    @Res() res: Response
+  ): Promise<void> {
+    if (!req.is('application/json')) {
+      throw new HttpException({
+        message: 'Content-Type must be application/json'
+      }, HttpStatus.BAD_REQUEST);
+    }
+
+    try {
+      const response = await this.appService.handleFormulaOne(req.body.question);
+      if (!response) {
+        throw new HttpException({
+          message: 'Failed to generate formula one response'
+        }, HttpStatus.INTERNAL_SERVER_ERROR);
+      }
+
+      res.setHeader('Content-Type', 'application/json');
+      res.status(HttpStatus.OK).send(response);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException({
+        message: 'Failed to process formula one question'
+      }, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 }

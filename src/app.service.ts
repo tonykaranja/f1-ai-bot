@@ -93,7 +93,7 @@ export class AppService {
 
       // Create a File object from the buffer
       const file = new File(
-        [audioFile.buffer],
+        [new Uint8Array(audioFile.buffer)],
         audioFile.originalname || 'audio.wav',
         { type: audioFile.mimetype || 'audio/wav' }
       );
@@ -266,5 +266,21 @@ export class AppService {
       console.error('Error processing response:', error);
       throw error;
     }
+  }
+
+  async handleFormulaOne(question: string): Promise<string> {
+    console.info('Starting formula one question:', question);
+    // Get answer from db using GPT-4
+    const dbAnswer = await this.openaiService.fetchDbAnswer({ userQuestion: question });
+    if (!dbAnswer.data) {
+      throw new Error('Failed to get answer from db');
+    }
+
+    // extract answer from the response with llama
+    const simpleAnswer = await this.llamaService.extractJsonAnswer({ userQuestion: question, result: dbAnswer.data });
+
+    // Save question and answer log to database
+    await this.saveQuestionAnswer({ question, answer: simpleAnswer });
+    return simpleAnswer;
   }
 }

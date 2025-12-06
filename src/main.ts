@@ -19,6 +19,12 @@ async function bootstrap() {
     limit: '10mb'
   }));
 
+  app.enableCors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
   await app.listen(process.env.PORT ?? 3035);
   app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost), app.get('LOGGER')));
   console.info(`Application is running on: ${await app.getUrl()}`);

@@ -6,6 +6,7 @@ import { Articles, BiasResponse, responseFormat } from './services/llama/biasDet
 import { LlamaService } from './services/llama/llama';
 import { parseBiasResponse } from './util';
 import { OpenAIService } from './services/openai/openai.service';
+import { FunctionResult } from './services/openai/types';
 
 @Injectable()
 export class AppService {
@@ -268,7 +269,7 @@ export class AppService {
     }
   }
 
-  async handleFormulaOne(question: string): Promise<string> {
+  async handleFormulaOne(question: string): Promise<{ answer: string, source: FunctionResult | undefined }> {
     console.info('Starting formula one question:', question);
     // Get answer from db using GPT-4
     const dbAnswer = await this.openaiService.fetchDbAnswer({ userQuestion: question });
@@ -280,7 +281,7 @@ export class AppService {
     const simpleAnswer = await this.llamaService.extractJsonAnswer({ userQuestion: question, result: dbAnswer.data });
 
     // Save question and answer log to database
-    await this.saveQuestionAnswer({ question, answer: simpleAnswer });
-    return simpleAnswer;
+    // await this.saveQuestionAnswer({ question, answer: simpleAnswer });
+    return { answer: simpleAnswer, source: dbAnswer.data };
   }
 }

@@ -2,10 +2,15 @@ import { Injectable } from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { PrismaClient } from '@prisma/client';
-import { Articles, BiasResponse, responseFormat } from './services/llama/biasDetector.types';
+import {
+  Articles,
+  BiasResponse,
+  responseFormat,
+} from './services/llama/biasDetector.types';
 import { LlamaService } from './services/llama/llama';
 import { parseBiasResponse } from './util';
 import { OpenAIService } from './services/openai/openai.service';
+import { FunctionResult } from './services/openai/types';
 
 @Injectable()
 export class AppService {
@@ -14,7 +19,7 @@ export class AppService {
 
   constructor(
     private readonly llamaService: LlamaService,
-    private readonly openaiService: OpenAIService
+    private readonly openaiService: OpenAIService,
   ) {
     this.voiceCacheDir = path.join(process.cwd(), 'voice-cache');
     this.initializeCacheDirectory();
@@ -45,7 +50,10 @@ export class AppService {
     } catch (error) {
       // File doesn't exist, generate new voice
       console.info(`Generating new voice file for ${name}`);
-      const buffer = await this.openaiService.textToSpeech({ text: name, instructions: "say the input name" });
+      const buffer = await this.openaiService.textToSpeech({
+        text: name,
+        instructions: 'say the input name',
+      });
 
       // Save to cache
       await fs.writeFile(filePath, buffer);
@@ -54,16 +62,22 @@ export class AppService {
     }
   }
 
-  private async saveQuestionAnswer({ question, answer }: { question: string, answer: string }): Promise<void> {
+  private async saveQuestionAnswer({
+    question,
+    answer,
+  }: {
+    question: string;
+    answer: string;
+  }): Promise<void> {
     const questionAndAnswer = {
       question,
       answer,
-      timestamp: new Date()
+      timestamp: new Date(),
     };
 
     try {
       await this.prisma.questionAnswer.create({
-        data: questionAndAnswer
+        data: questionAndAnswer,
       });
     } catch (dbError) {
       console.error('Failed to save Q&A to database:', dbError);
@@ -73,13 +87,15 @@ export class AppService {
   private async getCachedAnswer(question: string): Promise<Buffer | null> {
     const questionInDb = await this.prisma.questionAnswer.findFirst({
       where: {
-        question: question
-      }
+        question: question,
+      },
     });
 
     if (questionInDb?.answer) {
       // Return answer from cache
-      return await fs.readFile(`${this.voiceCacheDir}/${questionInDb.question}.mp3`);
+      return await fs.readFile(
+        `${this.voiceCacheDir}/${questionInDb.question}.mp3`,
+      );
     }
 
     return null;
@@ -93,9 +109,9 @@ export class AppService {
 
       // Create a File object from the buffer
       const file = new File(
-        [audioFile.buffer],
+        [new Uint8Array(audioFile.buffer)],
         audioFile.originalname || 'audio.wav',
-        { type: audioFile.mimetype || 'audio/wav' }
+        { type: audioFile.mimetype || 'audio/wav' },
       );
 
       // Convert audio file to text using OpenAI's Whisper
@@ -107,20 +123,27 @@ export class AppService {
       }
 
       // Get answer from db using GPT-4
-      const dbAnswer = await this.openaiService.fetchDbAnswer({ userQuestion: question });
+      const dbAnswer = await this.openaiService.fetchDbAnswer({
+        userQuestion: question,
+      });
 
       if (!dbAnswer.data) {
         throw new Error('Failed to get answer from db');
       }
 
       // extract answer from the response with llama
-      const simpleAnswer = await this.llamaService.extractJsonAnswer({ userQuestion: question, result: dbAnswer.data });
+      const simpleAnswer = await this.llamaService.extractJsonAnswer({
+        userQuestion: question,
+        result: dbAnswer.data,
+      });
 
       // Save question and answer log to database
       await this.saveQuestionAnswer({ question, answer: simpleAnswer });
 
       // Convert answer to speech
-      const buffer = await this.openaiService.textToSpeech({ text: simpleAnswer });
+      const buffer = await this.openaiService.textToSpeech({
+        text: simpleAnswer,
+      });
 
       // Save answer to cache
       await fs.writeFile(`${this.voiceCacheDir}/${question}.mp3`, buffer);
@@ -240,15 +263,16 @@ export class AppService {
     return this.llamaService.chatCompletion({
       messages: [
         {
-          role: "system",
-          content: "you are responsible for analyzing information and detecting bias.\nGiven an array of objects with``` {title: string; content: string}```, analyze the content and output the object with the most bias"
+          role: 'system',
+          content:
+            'you are responsible for analyzing information and detecting bias.\nGiven an array of objects with``` {title: string; content: string}```, analyze the content and output the object with the most bias',
         },
         {
-          role: "user",
-          content: `find the biased article\n\`\`\`\n${JSON.stringify(articles)}\n\`\`\``
-        }
+          role: 'user',
+          content: `find the biased article\n\`\`\`\n${JSON.stringify(articles)}\n\`\`\``,
+        },
       ],
-      response_format: responseFormat
+      response_format: responseFormat,
     });
   }
 
@@ -266,5 +290,28 @@ export class AppService {
       console.error('Error processing response:', error);
       throw error;
     }
+  }
+
+  async handleFormulaOne(
+    question: string,
+  ): Promise<{ answer: string; source: FunctionResult | undefined }> {
+    console.info('Starting formula one question:', question);
+    // Get answer from db using GPT-4
+    const dbAnswer = await this.openaiService.fetchDbAnswer({
+      userQuestion: question,
+    });
+    if (!dbAnswer.data) {
+      throw new Error('Failed to get answer from db');
+    }
+
+    // extract answer from the response with llama
+    const simpleAnswer = await this.llamaService.extractJsonAnswer({
+      userQuestion: question,
+      result: dbAnswer.data,
+    });
+
+    // Save question and answer log to database
+    // await this.saveQuestionAnswer({ question, answer: simpleAnswer });
+    return { answer: simpleAnswer, source: dbAnswer.data };
   }
 }

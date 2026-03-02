@@ -18,8 +18,8 @@ describe('AppController', () => {
           useValue: {
             chatCompletion: jest.fn(),
             extractJsonAnswer: jest.fn(),
-            validateLlamaResponse: jest.fn()
-          }
+            validateLlamaResponse: jest.fn(),
+          },
         },
         {
           provide: OpenAIService,
@@ -27,15 +27,15 @@ describe('AppController', () => {
             chatCompletion: jest.fn(),
             fetchDbAnswer: jest.fn(),
             transcribeAudio: jest.fn(),
-            textToSpeech: jest.fn()
-          }
+            textToSpeech: jest.fn(),
+          },
         },
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn()
-          }
-        }
+            get: jest.fn(),
+          },
+        },
       ],
     }).compile();
 

@@ -1,10 +1,21 @@
-import { Controller, Get, Post, Res, Body, Header, HttpException, HttpStatus, RawBodyRequest, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Res,
+  Body,
+  Header,
+  HttpException,
+  HttpStatus,
+  RawBodyRequest,
+  Req,
+} from '@nestjs/common';
 import { AppService } from './app.service';
 import { Response, Request } from 'express';
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) { }
+  constructor(private readonly appService: AppService) {}
 
   @Get()
   getHello(): string {
@@ -35,32 +46,46 @@ export class AppController {
   @Header('Content-Type', 'audio/mp3')
   async handleAudioQuestion(
     @Req() req: RawBodyRequest<Request>,
-    @Res() res: Response
+    @Res() res: Response,
   ): Promise<void> {
     if (!req.is('audio/mp3')) {
-      throw new HttpException({
-        message: 'Content-Type must be audio/mp3'
-      }, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          message: 'Content-Type must be audio/mp3',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     if (!req.body || !Buffer.isBuffer(req.body)) {
-      throw new HttpException({
-        message: 'Invalid request body'
-      }, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          message: 'Invalid request body',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     if (req.body.length > 10 * 1024 * 1024) {
-      throw new HttpException({
-        message: 'File size exceeds 10MB limit'
-      }, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          message: 'File size exceeds 10MB limit',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     try {
-      const response = await this.appService.handleAudioQuestion({ buffer: req.body } as Express.Multer.File);
+      const response = await this.appService.handleAudioQuestion({
+        buffer: req.body,
+      } as Express.Multer.File);
       if (!response) {
-        throw new HttpException({
-          message: 'Failed to generate audio response'
-        }, HttpStatus.INTERNAL_SERVER_ERROR);
+        throw new HttpException(
+          {
+            message: 'Failed to generate audio response',
+          },
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
       }
 
       res.setHeader('Content-Type', 'audio/mp3');
@@ -70,9 +95,12 @@ export class AppController {
       if (error instanceof HttpException) {
         throw error;
       }
-      throw new HttpException({
-        message: 'Failed to process audio question'
-      }, HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        {
+          message: 'Failed to process audio question',
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
@@ -80,20 +108,28 @@ export class AppController {
   @Header('Content-Type', 'application/json')
   async handleFormulaOne(
     @Req() req: RawBodyRequest<Request>,
-    @Res() res: Response
+    @Res() res: Response,
   ): Promise<void> {
     if (!req.is('application/json')) {
-      throw new HttpException({
-        message: 'Content-Type must be application/json'
-      }, HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        {
+          message: 'Content-Type must be application/json',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     try {
-      const response = await this.appService.handleFormulaOne(req.body.question);
+      const response = await this.appService.handleFormulaOne(
+        req.body.question,
+      );
       if (!response) {
-        throw new HttpException({
-          message: 'Failed to generate formula one response'
-        }, HttpStatus.INTERNAL_SERVER_ERROR);
+        throw new HttpException(
+          {
+            message: 'Failed to generate formula one response',
+          },
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
       }
 
       res.setHeader('Content-Type', 'application/json');
@@ -102,9 +138,12 @@ export class AppController {
       if (error instanceof HttpException) {
         throw error;
       }
-      throw new HttpException({
-        message: 'Failed to process formula one question'
-      }, HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        {
+          message: 'Failed to process formula one question',
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }

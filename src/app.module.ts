@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { LlamaService } from './services/llama/llama';
@@ -13,19 +13,32 @@ import { PiconixLogTransport } from './middleware/piconix.logger';
 import { HttpAdapterHost } from '@nestjs/core';
 import { OpenAIService } from './services/openai/openai.service';
 import { DbService } from './services/db.service';
-
+import { MoviesService } from './movies/movies.service';
+import { MoviesController } from './movies/movies.controller';
+import { MongooseModule } from '@nestjs/mongoose';
+import { MovieSchema } from './movies/movies.schema';import { global } from 'process';
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    MongooseModule.forRootAsync({
+      useFactory: () => ({
+        uri: global.config.mongoDbUrl,
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
+        dbName: global.config.appName,
+      }),
+      inject: [ConfigService],
+    }),
   ],
-  controllers: [AppController],
+  controllers: [AppController, MoviesController],
   providers: [
     AppService,
     LlamaService,
     OpenAIService,
     DbService,
+    MoviesService,
     {
       provide: 'WINSTON_LOGGER',
       useFactory: () => {
@@ -67,6 +80,9 @@ import { DbService } from './services/db.service';
       },
       inject: [HttpAdapterHost, 'LOGGER'],
     },
+    {
+      pr
+    }
   ],
 })
-export class AppModule { }
+export class AppModule {}
